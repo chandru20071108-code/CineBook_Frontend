@@ -44,7 +44,9 @@ export default function Booking() {
         setShowDate(dates[0])
       })
       .catch(err => {
-        if (!cancelled) setError(err.message || 'Unable to load booking dates.')
+        if (!cancelled) {
+          setError(err.message || 'Unable to load booking dates.')
+        }
       })
       .finally(() => {
         if (!cancelled) setDatesLoading(false)
@@ -59,20 +61,31 @@ export default function Booking() {
     let cancelled = false
 
     setStatus('loading')
+    setMovie(null)
     setError('')
+
+    if (!movieId || !Number.isInteger(Number(movieId))) {
+      setError('Invalid movie ID.')
+      setStatus('error')
+      return
+    }
 
     api.getMovie(movieId)
       .then(m => {
         if (cancelled) return
 
+        if (!m || !Number.isFinite(Number(m.id))) {
+          throw new Error('Movie data has an invalid ID.')
+        }
+
         setMovie(m)
-        setTime(m.showtimes[2] || m.showtimes[0] || '')
+        setTime(m.showtimes?.[2] || m.showtimes?.[0] || '')
         setStatus('ready')
       })
       .catch(err => {
         if (cancelled) return
 
-        setError(err.message)
+        setError(err.message || 'Unable to load movie.')
         setStatus(err.status === 404 ? 'missing' : 'error')
       })
 
@@ -82,7 +95,7 @@ export default function Booking() {
   }, [movieId])
 
   useEffect(() => {
-    if (!movie || !showDate || !time) return
+    if (!movie?.id || !showDate || !time) return
 
     let cancelled = false
 
@@ -91,7 +104,7 @@ export default function Booking() {
     setSelectedSeats([])
     setConfirmed(null)
 
-    api.getTakenSeats(movie.movieId, showDate, time)
+    api.getTakenSeats(movie.id, showDate, time)
       .then(seats => {
         if (!cancelled) setTakenSeats(seats)
       })
@@ -108,11 +121,21 @@ export default function Booking() {
   }, [movie, showDate, time])
 
   if (!user) {
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />
+    return (
+      <Navigate
+        to="/login"
+        state={{ from: location.pathname }}
+        replace
+      />
+    )
   }
 
   if (status === 'loading') {
-    return <main className="booking-page"><p className="muted">Loading...</p></main>
+    return (
+      <main className="booking-page">
+        <p className="muted">Loading...</p>
+      </main>
+    )
   }
 
   if (status === 'missing') {
@@ -144,8 +167,15 @@ export default function Booking() {
   async function confirmBooking(e) {
     e.preventDefault()
 
+    if (!movie?.id) {
+      setError('Invalid movie ID. Please reload the page.')
+      return
+    }
+
     if (!showDate || !name.trim() || !email.trim() || selectedSeats.length === 0) {
-      setError('Please select a date, enter your name and email, and select at least one seat.')
+      setError(
+        'Please select a date, enter your name and email, and select at least one seat.'
+      )
       return
     }
 
@@ -154,7 +184,7 @@ export default function Booking() {
 
     try {
       const booking = await api.book({
-        movieId: movie.movieId,
+        movieId: Number(movie.id),
         showDate,
         time,
         seats: selectedSeats,
@@ -165,7 +195,12 @@ export default function Booking() {
       setConfirmed(booking)
       setSelectedSeats([])
 
-      const updatedSeats = await api.getTakenSeats(movie.movieId, showDate, time)
+      const updatedSeats = await api.getTakenSeats(
+        movie.id,
+        showDate,
+        time
+      )
+
       setTakenSeats(updatedSeats)
     } catch (err) {
       setError(err.message)
@@ -183,7 +218,9 @@ export default function Booking() {
 
   return (
     <main className="booking-page">
-      <Link to="/" className="back-link">← Back to movies</Link>
+      <Link to="/" className="back-link">
+        ← Back to movies
+      </Link>
 
       <div className="booking-title">
         <div>
@@ -193,6 +230,7 @@ export default function Booking() {
             {movie.genre} · {movie.duration} min · {movie.language}
           </p>
         </div>
+
         <img src={movie.poster} alt={movie.title} />
       </div>
 
@@ -225,7 +263,9 @@ export default function Booking() {
         )}
 
         {showDate && (
-          <p className="muted">Selected date: {formatDate(showDate)}</p>
+          <p className="muted">
+            Selected date: {formatDate(showDate)}
+          </p>
         )}
       </section>
 
@@ -293,6 +333,7 @@ export default function Booking() {
               placeholder="Full name"
               required
             />
+
             <input
               type="email"
               value={email}
@@ -306,15 +347,20 @@ export default function Booking() {
             <div>
               <span>{selectedSeats.length} seat(s) selected</span>
               <strong>₹{total}</strong>
-              <small>₹{price} per ticket · No payment is collected</small>
+              <small>
+                ₹{price} per ticket · No payment is collected
+              </small>
             </div>
 
             <button
               className="primary-btn"
               type="submit"
               disabled={
-                busy || seatsLoading || datesLoading ||
-                !showDate || selectedSeats.length === 0
+                busy ||
+                seatsLoading ||
+                datesLoading ||
+                !showDate ||
+                !selectedSeats.length
               }
             >
               {busy ? 'Booking...' : 'Confirm booking ↗'}
@@ -328,7 +374,9 @@ export default function Booking() {
           <div className="confirmation">
             <p className="eyebrow">BOOKING CONFIRMED</p>
             <h3>You're all set, {confirmed.name}!</h3>
-            <p>Booking reference: <strong>{confirmed.reference}</strong></p>
+            <p>
+              Booking reference: <strong>{confirmed.reference}</strong>
+            </p>
             <p>
               {confirmed.movie} · {formatDate(confirmed.showDate)} · {confirmed.time}
             </p>
