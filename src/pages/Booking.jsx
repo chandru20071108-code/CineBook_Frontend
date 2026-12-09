@@ -64,7 +64,7 @@ export default function Booking() {
     setMovie(null)
     setError('')
 
-    if (!movieId || !Number.isInteger(Number(movieId))) {
+    if (!movieId || !Number.isInteger(Number(movieId)) || Number(movieId) <= 0) {
       setError('Invalid movie ID.')
       setStatus('error')
       return
@@ -74,7 +74,7 @@ export default function Booking() {
       .then(m => {
         if (cancelled) return
 
-        if (!m || !Number.isFinite(Number(m.id))) {
+        if (!m || !Number.isInteger(Number(m.id)) || Number(m.id) <= 0) {
           throw new Error('Movie data has an invalid ID.')
         }
 
@@ -167,14 +167,16 @@ export default function Booking() {
   async function confirmBooking(e) {
     e.preventDefault()
 
-    if (!movie?.id) {
+    const validMovieId = Number(movie?.id ?? movieId)
+
+    if (!Number.isInteger(validMovieId) || validMovieId <= 0) {
       setError('Invalid movie ID. Please reload the page.')
       return
     }
 
-    if (!showDate || !name.trim() || !email.trim() || selectedSeats.length === 0) {
+    if (!showDate || !time || !name.trim() || !email.trim() || selectedSeats.length === 0) {
       setError(
-        'Please select a date, enter your name and email, and select at least one seat.'
+        'Please select a date, showtime, enter your name and email, and select at least one seat.'
       )
       return
     }
@@ -184,7 +186,7 @@ export default function Booking() {
 
     try {
       const booking = await api.book({
-        movieId: Number(movie.id),
+        movieId: validMovieId,
         showDate,
         time,
         seats: selectedSeats,
@@ -196,14 +198,14 @@ export default function Booking() {
       setSelectedSeats([])
 
       const updatedSeats = await api.getTakenSeats(
-        movie.id,
+        validMovieId,
         showDate,
         time
       )
 
       setTakenSeats(updatedSeats)
     } catch (err) {
-      setError(err.message)
+      setError(err.message || 'Unable to complete booking.')
 
       if (err.status === 409 && err.data?.taken) {
         setTakenSeats(err.data.taken)
@@ -360,6 +362,7 @@ export default function Booking() {
                 seatsLoading ||
                 datesLoading ||
                 !showDate ||
+                !time ||
                 !selectedSeats.length
               }
             >
