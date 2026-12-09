@@ -1,0 +1,18 @@
+.history-page{padding:40px 0 30px}
+.history-page h1{font-size:clamp(34px,5vw,52px);margin:8px 0}
+.history-list{display:grid;gap:14px;margin-top:26px}
+.history-card{display:flex;gap:18px;align-items:center;padding:14px;background:#1b1a17;border:1px solid #ffffff12;border-radius:6px}
+.history-card.cancelled{opacity:.6}
+.history-card img,.history-noposter{width:70px;height:98px;object-fit:cover;border-radius:4px;background:#25231f;flex:none}
+.history-info{flex:1;min-width:0;display:grid;gap:5px}
+.history-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.history-top h3{font-size:18px;margin:0}
+.history-info p{font-size:13px;color:#c5c0b6;margin:0}
+.history-info small{font-size:11px;color:#8f887d}
+.status-badge{font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:4px 9px;border-radius:3px}
+.status-badge.confirmed{background:#20291e;color:#9bc28f;border:1px solid #72916a}
+.status-badge.cancelled{background:#2a1e1c;color:#c9a6a1;border:1px solid #784641}
+.cancel-btn{background:transparent;color:#d89b94;border:1px solid #784641;padding:10px 16px;border-radius:3px;font-size:12px;font-weight:700;cursor:pointer}
+.cancel-btn:hover:not(:disabled){background:#2a1e1c}
+.cancel-btn:disabled{opacity:.5;cursor:default}
+@media(max-width:600px){.history-card{flex-wrap:wrap}.cancel-btn{width:100%}}

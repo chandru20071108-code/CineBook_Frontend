@@ -1,0 +1,8 @@
+export const movies = [
+  { id: 1, title: 'Interstellar', genre: 'Sci-Fi', language: 'English', duration: 169, rating: 8.7, description: 'A team of explorers travels beyond this galaxy in search of a future for humanity.', poster: 'https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg' },
+  { id: 2, title: 'Inception', genre: 'Sci-Fi / Thriller', language: 'English', duration: 148, rating: 8.8, description: 'A skilled thief enters the dreams of others to steal secrets and plant an idea.', poster: 'https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg' },
+  { id: 3, title: 'The Dark Knight', genre: 'Action', language: 'English', duration: 152, rating: 9.0, description: 'Batman faces a criminal mastermind who plunges Gotham into chaos.', poster: 'https://image.tmdb.org/t/p/w500/qJ2tW6WMUDux911r6m7haRef0WH.jpg' },
+  { id: 4, title: 'Avatar', genre: 'Adventure', language: 'English', duration: 162, rating: 7.9, description: 'A marine journeys to the moon Pandora and becomes part of its world.', poster: 'https://image.tmdb.org/t/p/w500/kyeqWdyUXW608qlYkRqosgbbJyK.jpg' },
+  { id: 5, title: 'Dune: Part Two', genre: 'Adventure / Sci-Fi', language: 'English', duration: 166, rating: 8.5, description: 'Paul Atreides unites with Chani and the Fremen while seeking revenge.', poster: 'https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg' },
+  { id: 6, title: 'Joker', genre: 'Drama / Thriller', language: 'English', duration: 122, rating: 8.1, description: 'A struggling comedian descends into a life of crime in Gotham City.', poster: 'https://image.tmdb.org/t/p/w500/udDclJoHjfjb8Ekgsd4FDteOkCU.jpg' }
+]
