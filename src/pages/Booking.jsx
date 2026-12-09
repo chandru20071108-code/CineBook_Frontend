@@ -14,6 +14,8 @@ export default function Booking() {
   const [movie, setMovie] = useState(null)
   const [status, setStatus] = useState('loading')
   const [time, setTime] = useState('')
+  const [showDate, setShowDate] = useState('')
+  const [bookingDates, setBookingDates] = useState([])
   const [takenSeats, setTakenSeats] = useState([])
   const [selectedSeats, setSelectedSeats] = useState([])
   const [seatsLoading, setSeatsLoading] = useState(false)
@@ -26,7 +28,17 @@ export default function Booking() {
   const price = movie?.price ?? 150
   const total = selectedSeats.length * price
 
-  // Load movie
+  // Load available booking dates.
+  useEffect(() => {
+    api.getBookingDates()
+      .then(dates => {
+        setBookingDates(dates)
+        if (dates.length) setShowDate(dates[0])
+      })
+      .catch(err => setError(err.message))
+  }, [])
+
+  // Load movie.
   useEffect(() => {
     let cancelled = false
 
@@ -53,9 +65,9 @@ export default function Booking() {
     }
   }, [movieId])
 
-  // Load occupied seats whenever movie or showtime changes
+  // Load occupied seats whenever movie, date or showtime changes.
   useEffect(() => {
-    if (!movie || !time) return
+    if (!movie || !showDate || !time) return
 
     let cancelled = false
 
@@ -63,11 +75,11 @@ export default function Booking() {
     setTakenSeats([])
     setSelectedSeats([])
     setConfirmed(null)
+    setError('')
 
-    api.getTakenSeats(movie.id, time)
+    api.getTakenSeats(movie.movieId, showDate, time)
       .then(seats => {
-        if (cancelled) return
-        setTakenSeats(seats)
+        if (!cancelled) setTakenSeats(seats)
       })
       .catch(err => {
         if (!cancelled) setError(err.message)
@@ -79,7 +91,7 @@ export default function Booking() {
     return () => {
       cancelled = true
     }
-  }, [movie, time])
+  }, [movie, showDate, time])
 
   if (!user) {
     return <Navigate to="/login" state={{ from: location.pathname }} replace />
@@ -111,8 +123,8 @@ export default function Booking() {
   async function confirmBooking(e) {
     e.preventDefault()
 
-    if (!name.trim() || !email.trim() || selectedSeats.length === 0) {
-      setError('Please enter your name, email and select at least one seat.')
+    if (!showDate || !name.trim() || !email.trim() || selectedSeats.length === 0) {
+      setError('Please select a date, enter your name and email, and select at least one seat.')
       return
     }
 
@@ -121,7 +133,8 @@ export default function Booking() {
 
     try {
       const booking = await api.book({
-        movieId: movie.id,
+        movieId: movie.movieId,
+        showDate,
         time,
         seats: selectedSeats,
         name: name.trim(),
@@ -131,7 +144,12 @@ export default function Booking() {
       setConfirmed(booking)
       setSelectedSeats([])
 
-      const updatedSeats = await api.getTakenSeats(movie.id, time)
+      const updatedSeats = await api.getTakenSeats(
+        movie.movieId,
+        showDate,
+        time
+      )
+
       setTakenSeats(updatedSeats)
     } catch (err) {
       setError(err.message)
@@ -145,6 +163,14 @@ export default function Booking() {
     } finally {
       setBusy(false)
     }
+  }
+
+  const formatDate = date => {
+    return new Date(`${date}T00:00:00`).toLocaleDateString('en-IN', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short'
+    })
   }
 
   return (
@@ -163,13 +189,41 @@ export default function Booking() {
       </div>
 
       <section className="booking-section">
-        <p className="eyebrow">01 — SELECT A SHOWTIME</p>
+        <p className="eyebrow">01 — SELECT A DATE</p>
+        <h2>Choose your date</h2>
+
+        <div className="showtime-list">
+          {bookingDates.map(date => (
+            <button
+              key={date}
+              type="button"
+              onClick={() => {
+                setShowDate(date)
+                setError('')
+              }}
+              className={`showtime ${showDate === date ? 'active' : ''}`}
+            >
+              {formatDate(date)}
+            </button>
+          ))}
+        </div>
+
+        {showDate && (
+          <p className="muted">
+            Selected date: {formatDate(showDate)}
+          </p>
+        )}
+      </section>
+
+      <section className="booking-section">
+        <p className="eyebrow">02 — SELECT A SHOWTIME</p>
         <h2>Choose your show</h2>
 
         <div className="showtime-list">
           {movie.showtimes.map(t => (
             <button
               key={t}
+              type="button"
               onClick={() => {
                 setTime(t)
                 setConfirmed(null)
@@ -184,7 +238,7 @@ export default function Booking() {
       </section>
 
       <section className="booking-section">
-        <p className="eyebrow">02 — PICK YOUR SEATS</p>
+        <p className="eyebrow">03 — PICK YOUR SEATS</p>
         <h2>Choose your seats in 3D</h2>
 
         <div className="seat-legend">
@@ -214,7 +268,7 @@ export default function Booking() {
       </section>
 
       <section className="booking-section checkout-section">
-        <p className="eyebrow">03 — CONFIRM YOUR BOOKING</p>
+        <p className="eyebrow">04 — CONFIRM YOUR BOOKING</p>
         <h2>Your details</h2>
 
         <form onSubmit={confirmBooking}>
@@ -247,7 +301,12 @@ export default function Booking() {
             <button
               className="primary-btn"
               type="submit"
-              disabled={busy || seatsLoading || selectedSeats.length === 0}
+              disabled={
+                busy ||
+                seatsLoading ||
+                !showDate ||
+                selectedSeats.length === 0
+              }
             >
               {busy ? 'Booking...' : 'Confirm booking ↗'}
             </button>
@@ -264,8 +323,9 @@ export default function Booking() {
               Booking reference: <strong>{confirmed.reference}</strong>
             </p>
             <p>
-              {confirmed.movie} · {confirmed.time} · Seats {confirmed.seats.join(', ')}
+              {confirmed.movie} · {formatDate(confirmed.showDate)} · {confirmed.time}
             </p>
+            <p>Seats: {confirmed.seats.join(', ')}</p>
             <strong>Total: ₹{confirmed.total}</strong>
             <small>Saved to your account. No payment was collected.</small>
           </div>
