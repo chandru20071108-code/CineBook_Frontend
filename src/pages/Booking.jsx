@@ -16,6 +16,7 @@ export default function Booking() {
   const [time, setTime] = useState('')
   const [showDate, setShowDate] = useState('')
   const [bookingDates, setBookingDates] = useState([])
+  const [datesLoading, setDatesLoading] = useState(true)
   const [takenSeats, setTakenSeats] = useState([])
   const [selectedSeats, setSelectedSeats] = useState([])
   const [seatsLoading, setSeatsLoading] = useState(false)
@@ -28,17 +29,32 @@ export default function Booking() {
   const price = movie?.price ?? 150
   const total = selectedSeats.length * price
 
-  // Load available booking dates.
   useEffect(() => {
+    let cancelled = false
+
     api.getBookingDates()
       .then(dates => {
+        if (cancelled) return
+
+        if (!Array.isArray(dates) || dates.length === 0) {
+          throw new Error('No booking dates are available.')
+        }
+
         setBookingDates(dates)
-        if (dates.length) setShowDate(dates[0])
+        setShowDate(dates[0])
       })
-      .catch(err => setError(err.message))
+      .catch(err => {
+        if (!cancelled) setError(err.message || 'Unable to load booking dates.')
+      })
+      .finally(() => {
+        if (!cancelled) setDatesLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
   }, [])
 
-  // Load movie.
   useEffect(() => {
     let cancelled = false
 
@@ -65,7 +81,6 @@ export default function Booking() {
     }
   }, [movieId])
 
-  // Load occupied seats whenever movie, date or showtime changes.
   useEffect(() => {
     if (!movie || !showDate || !time) return
 
@@ -75,7 +90,6 @@ export default function Booking() {
     setTakenSeats([])
     setSelectedSeats([])
     setConfirmed(null)
-    setError('')
 
     api.getTakenSeats(movie.movieId, showDate, time)
       .then(seats => {
@@ -120,6 +134,13 @@ export default function Booking() {
     )
   }
 
+  const formatDate = date =>
+    new Date(`${date}T00:00:00`).toLocaleDateString('en-IN', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short'
+    })
+
   async function confirmBooking(e) {
     e.preventDefault()
 
@@ -144,12 +165,7 @@ export default function Booking() {
       setConfirmed(booking)
       setSelectedSeats([])
 
-      const updatedSeats = await api.getTakenSeats(
-        movie.movieId,
-        showDate,
-        time
-      )
-
+      const updatedSeats = await api.getTakenSeats(movie.movieId, showDate, time)
       setTakenSeats(updatedSeats)
     } catch (err) {
       setError(err.message)
@@ -163,14 +179,6 @@ export default function Booking() {
     } finally {
       setBusy(false)
     }
-  }
-
-  const formatDate = date => {
-    return new Date(`${date}T00:00:00`).toLocaleDateString('en-IN', {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short'
-    })
   }
 
   return (
@@ -192,26 +200,32 @@ export default function Booking() {
         <p className="eyebrow">01 — SELECT A DATE</p>
         <h2>Choose your date</h2>
 
-        <div className="showtime-list">
-          {bookingDates.map(date => (
-            <button
-              key={date}
-              type="button"
-              onClick={() => {
-                setShowDate(date)
-                setError('')
-              }}
-              className={`showtime ${showDate === date ? 'active' : ''}`}
-            >
-              {formatDate(date)}
-            </button>
-          ))}
-        </div>
+        {datesLoading ? (
+          <p className="muted">Loading available dates...</p>
+        ) : bookingDates.length > 0 ? (
+          <div className="showtime-list">
+            {bookingDates.map(date => (
+              <button
+                key={date}
+                type="button"
+                onClick={() => {
+                  setShowDate(date)
+                  setError('')
+                }}
+                className={`showtime ${showDate === date ? 'active' : ''}`}
+              >
+                {formatDate(date)}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="notice error">
+            Unable to load dates. {error}
+          </p>
+        )}
 
         {showDate && (
-          <p className="muted">
-            Selected date: {formatDate(showDate)}
-          </p>
+          <p className="muted">Selected date: {formatDate(showDate)}</p>
         )}
       </section>
 
@@ -279,7 +293,6 @@ export default function Booking() {
               placeholder="Full name"
               required
             />
-
             <input
               type="email"
               value={email}
@@ -293,19 +306,15 @@ export default function Booking() {
             <div>
               <span>{selectedSeats.length} seat(s) selected</span>
               <strong>₹{total}</strong>
-              <small>
-                ₹{price} per ticket · No payment is collected
-              </small>
+              <small>₹{price} per ticket · No payment is collected</small>
             </div>
 
             <button
               className="primary-btn"
               type="submit"
               disabled={
-                busy ||
-                seatsLoading ||
-                !showDate ||
-                selectedSeats.length === 0
+                busy || seatsLoading || datesLoading ||
+                !showDate || selectedSeats.length === 0
               }
             >
               {busy ? 'Booking...' : 'Confirm booking ↗'}
@@ -319,9 +328,7 @@ export default function Booking() {
           <div className="confirmation">
             <p className="eyebrow">BOOKING CONFIRMED</p>
             <h3>You're all set, {confirmed.name}!</h3>
-            <p>
-              Booking reference: <strong>{confirmed.reference}</strong>
-            </p>
+            <p>Booking reference: <strong>{confirmed.reference}</strong></p>
             <p>
               {confirmed.movie} · {formatDate(confirmed.showDate)} · {confirmed.time}
             </p>
