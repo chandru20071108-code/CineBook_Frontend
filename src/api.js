@@ -1,5 +1,7 @@
 
-const BASE = import.meta.env.VITE_API_URL || "http://localhost:5001/api";
+const BASE = (
+  import.meta.env.VITE_API_URL || "http://localhost:5001/api"
+).replace(/\/+$/, "");
 
 async function request(path, options = {}) {
   const token = localStorage.getItem("cinebookToken");
@@ -11,11 +13,12 @@ async function request(path, options = {}) {
       ...options,
       headers: {
         "Content-Type": "application/json",
-        ...(token && { Authorization: `Bearer ${token}` })
+        ...(token && { Authorization: `Bearer ${token}` }),
+        ...options.headers
       }
     });
   } catch {
-    throw new Error("Cannot reach the server. Is the backend running?");
+    throw new Error("Cannot reach the server. Please check your backend URL.");
   }
 
   const data = await res.json().catch(() => ({}));
