@@ -1,49 +1,24 @@
-# CineBook – Frontend Only
+# CineBook Frontend
 
-This project contains only the React frontend. There is no Spring Boot backend, server API, or MySQL database.
+React + Vite frontend for CineBook movie ticket booking with interactive 3D cinema hall seat selection.
 
-## Folder structure
+## Setup & Run
 
-```text
-api/
-├── public/
-├── src/
-│   ├── assets/
-│   ├── components/
-│   │   ├── MovieCard.jsx
-│   │   └── Seat.jsx
-│   ├── data/
-│   │   └── movies.js
-│   ├── pages/
-│   │   ├── Movies.jsx
-│   │   └── Booking.jsx
-│   ├── App.jsx
-│   ├── App.css
-│   ├── index.css
-│   └── main.jsx
-├── index.html
-├── package.json
-└── vite.config.js
+```bash
+npm install
+npm run dev
 ```
 
-## Run
+By default, API requests target `http://localhost:5001/api`. To point to a deployed backend, set `VITE_API_URL` in `.env` or your hosting environment variables:
 
-1. Open the `api` folder in VS Code.
-2. Open the terminal.
-3. Run `npm install`.
-4. Run `npm run dev`.
-5. Open the local URL shown by Vite (usually `http://localhost:5173`).
+```env
+VITE_API_URL=https://your-backend-url/api
+```
 
-## Features
-- Movie listing with search and genre filter
-- Movie details and showtime selection
-- Interactive seat selection
-- Occupied-seat demo states
-- Customer detail form
-- Ticket total calculation
-- Demo booking confirmation and reference
-- Saves demo bookings in browser localStorage
-- Responsive layout
+## Build & Deployment
 
-## Important
-This is a frontend-only demo. Movie data and showtimes are local sample data. Bookings are stored in the browser's localStorage. No real payment is collected and no server/database is connected.
+```bash
+npm run build
+```
+
+Includes `vercel.json` to rewrite all client-side React Router routes (such as `/booking/:movieId`, `/login`, and `/my-bookings`) to `/index.html` on Vercel.
